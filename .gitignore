@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+*.egg
+.venv/
+venv/
+.eggs/
+
+# Node
+node_modules/
+.next/
+out/
+.pnp.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Env
+.env.local
+.env.*.local
+
+# Docker volumes
+backups/
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Alembic auto-generated
+alembic/versions/003_*.py
