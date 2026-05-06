@@ -38,7 +38,7 @@ async def get_parent_dashboard(
         raise HTTPException(status_code=404, detail="Family not found")
 
     children_result = await db.execute(
-        select(Child, LearningSpace.space_id)
+        select(Child, LearningSpace.id)
         .outerjoin(LearningSpace, Child.id == LearningSpace.child_id)
         .where(Child.family_id == UUID(family_id))
     )

@@ -26,5 +26,6 @@ class QuestionResponse(BaseModel):
     knowledge_points: list[UUID] | None = None
     question_type: str | None = None
     source: str
+    image_path: str | None = None
 
     model_config = {"from_attributes": True}

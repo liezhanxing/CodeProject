@@ -97,3 +97,21 @@ async def update_space(
 
     await db.flush()
     return space
+
+
+@router.delete("/{space_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_space(
+    space_id: UUID,
+    db: AsyncSession = Depends(get_db_session),
+    user: dict = Depends(get_current_user),
+):
+    result = await db.execute(
+        select(LearningSpace)
+        .where(LearningSpace.id == space_id)
+    )
+    space = result.scalar_one_or_none()
+    if not space:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Space not found")
+
+    await db.delete(space)
+    await db.flush()

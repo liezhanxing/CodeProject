@@ -17,6 +17,7 @@ class Question(Base, IdMixin, TimestampMixin):
     question_type = Column(String(50))
     source = Column(String(100), default="manual")
     created_by = Column(UUID(as_uuid=True), nullable=True)
+    image_path = Column(String(500), nullable=True)
 
     __table_args__ = (
         CheckConstraint("difficulty >= 1 AND difficulty <= 5", name="check_difficulty_range"),

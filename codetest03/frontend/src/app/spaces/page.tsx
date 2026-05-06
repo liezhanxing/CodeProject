@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
+import { Trash2 } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -47,6 +48,26 @@ export default function SpacesPage() {
         setLoading(false);
       });
   }, [router]);
+
+  const handleDelete = async (spaceId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm("确定要删除这个学习空间吗？此操作不可撤销。")) return;
+
+    const token = localStorage.getItem("token");
+    try {
+      const resp = await fetch(`${API_URL}/api/v1/spaces/${spaceId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (resp.ok) {
+        setSpaces((prev) => prev.filter((s) => s.id !== spaceId));
+      } else {
+        alert("删除失败");
+      }
+    } catch {
+      alert("网络错误，删除失败");
+    }
+  };
 
   if (error) {
     return (
@@ -94,10 +115,10 @@ export default function SpacesPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {spaces.map((space, index) => (
-              <Link
+              <div
                 key={space.id}
-                href={`/spaces/${space.id}`}
-                className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow flex items-center gap-4"
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   if (space.child?.id) {
                     localStorage.setItem("child_id", space.child.id);
@@ -105,7 +126,14 @@ export default function SpacesPage() {
                       localStorage.setItem("child_grade", space.child.grade);
                     }
                   }
+                  router.push(`/spaces/${space.id}`);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.currentTarget.click();
+                  }
+                }}
+                className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow flex items-center gap-4 cursor-pointer relative group"
               >
                 <div className={`w-16 h-16 rounded-full ${AVATAR_COLORS[index % AVATAR_COLORS.length]} flex items-center justify-center text-white text-2xl font-bold`}>
                   {space.child?.name?.charAt(0) || space.name.charAt(0)}
@@ -116,7 +144,15 @@ export default function SpacesPage() {
                     <p className="text-gray-500 text-sm mt-1">{space.child.grade}</p>
                   )}
                 </div>
-              </Link>
+                {/* Delete button */}
+                <button
+                  onClick={(e) => handleDelete(space.id, e)}
+                  className="absolute top-4 right-4 p-2 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="删除学习空间"
+                >
+                  <Trash2 size={18} />
+                </button>
+              </div>
             ))}
           </div>
         )}

@@ -11,8 +11,10 @@ import src.models  # noqa: F401
 
 config = context.config
 
-# Alembic needs a synchronous engine; replace asyncpg driver for migrations
-sync_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql://")
+# Alembic needs a synchronous engine; force psycopg2 for migrations
+sync_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql+psycopg2://")
+if "+psycopg2" not in sync_url:
+    sync_url = sync_url.replace("postgresql://", "postgresql+psycopg2://")
 config.set_main_option("sqlalchemy.url", sync_url)
 
 if config.config_file_name is not None:

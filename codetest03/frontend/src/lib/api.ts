@@ -42,26 +42,6 @@ export async function fetchSubjects(): Promise<Subject[]> {
   return resp.json();
 }
 
-export async function generateQuestions(params: {
-  subject: string;
-  grade_level: string;
-  difficulty?: number;
-  count?: number;
-}): Promise<Question[]> {
-  const token = localStorage.getItem("token");
-  const resp = await fetch(`${API_URL}/api/v1/questions/generate`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(params),
-  });
-  if (!resp.ok) return [];
-  const data = await resp.json();
-  return data.questions || [];
-}
-
 export async function generateAndStartPractice(params: {
   child_id: string;
   subject_id: string;
@@ -357,4 +337,165 @@ export async function exportChildData(childId: string): Promise<void> {
   a.download = `child_${childId}_export.json`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// ── Question Bank API ──
+
+export interface QuestionBankEntry {
+  id: string;
+  subject_id: string;
+  grade_level: string | null;
+  content: string;
+  answer: string | null;
+  explanation: string | null;
+  difficulty: number;
+  knowledge_points: string[] | null;
+  question_type: string | null;
+  source: string;
+  image_path: string | null;
+}
+
+export async function fetchQuestions(params?: {
+  subject_id?: string;
+  grade_level?: string;
+  difficulty?: number;
+}): Promise<QuestionBankEntry[]> {
+  const token = localStorage.getItem("token");
+  const qs = new URLSearchParams();
+  if (params?.subject_id) qs.set("subject_id", params.subject_id);
+  if (params?.grade_level) qs.set("grade_level", params.grade_level);
+  if (params?.difficulty) qs.set("difficulty", String(params.difficulty));
+  const resp = await fetch(`${API_URL}/api/v1/questions/?${qs.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!resp.ok) return [];
+  return resp.json();
+}
+
+export async function createQuestion(data: {
+  subject_id: string;
+  content: string;
+  answer?: string;
+  explanation?: string;
+  difficulty?: number;
+  question_type?: string;
+  grade_level?: string;
+}): Promise<QuestionBankEntry> {
+  const token = localStorage.getItem("token");
+  const resp = await fetch(`${API_URL}/api/v1/questions/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ ...data, difficulty: data.difficulty || 1, source: "manual" }),
+  });
+  if (!resp.ok) throw new Error("Failed to create question");
+  return resp.json();
+}
+
+export async function deleteQuestion(questionId: string): Promise<void> {
+  const token = localStorage.getItem("token");
+  const resp = await fetch(`${API_URL}/api/v1/questions/${questionId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!resp.ok) throw new Error("Failed to delete question");
+}
+
+export async function generateQuestions(data: {
+  subject: string;
+  grade_level: string;
+  knowledge_points?: string[];
+  difficulty?: number;
+  question_type?: string;
+  count?: number;
+}): Promise<{ generated: number; questions: QuestionBankEntry[] }> {
+  const token = localStorage.getItem("token");
+  const resp = await fetch(`${API_URL}/api/v1/questions/generate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!resp.ok) throw new Error("Failed to generate questions");
+  return resp.json();
+}
+
+export async function importQuestionFromImage(
+  file: File,
+  subject_id?: string,
+  subject_name?: string,
+  grade_level?: string,
+  difficulty?: number,
+): Promise<QuestionBankEntry> {
+  const token = localStorage.getItem("token");
+  const formData = new FormData();
+  formData.append("file", file);
+  if (subject_id) formData.append("subject_id", subject_id);
+  if (subject_name) formData.append("subject_name", subject_name);
+  if (grade_level) formData.append("grade_level", grade_level);
+  if (difficulty) formData.append("difficulty", String(difficulty));
+
+  const resp = await fetch(`${API_URL}/api/v1/questions/import/image`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ detail: "导入失败" }));
+    throw new Error(err.detail || "导入失败");
+  }
+  return resp.json();
+}
+
+export async function importQuestionsFromCSV(
+  file: File,
+  subject_id?: string,
+  subject_name?: string,
+): Promise<{ created: number; skipped: number }> {
+  const token = localStorage.getItem("token");
+  const formData = new FormData();
+  formData.append("file", file);
+  if (subject_id) formData.append("subject_id", subject_id);
+  if (subject_name) formData.append("subject_name", subject_name);
+
+  const resp = await fetch(`${API_URL}/api/v1/questions/import/csv`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ detail: "导入失败" }));
+    throw new Error(err.detail || "导入失败");
+  }
+  return resp.json();
+}
+
+export async function importQuestionsFromDocument(
+  file: File,
+  subject_id?: string,
+  subject_name?: string,
+): Promise<{ created: number; total_sections: number }> {
+  const token = localStorage.getItem("token");
+  const formData = new FormData();
+  formData.append("file", file);
+  if (subject_id) formData.append("subject_id", subject_id);
+  if (subject_name) formData.append("subject_name", subject_name);
+
+  const resp = await fetch(`${API_URL}/api/v1/questions/import/document`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ detail: "导入失败" }));
+    throw new Error(err.detail || "导入失败");
+  }
+  return resp.json();
+}
+export function getQuestionImage(questionId: string): string {
+  return `${API_URL}/api/v1/questions/${questionId}/image`;
 }

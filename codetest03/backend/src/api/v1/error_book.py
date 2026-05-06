@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from src.api.dependencies import get_current_user, get_db_session
 from src.config import settings
@@ -110,9 +111,42 @@ async def list_errors(
     user: dict = Depends(get_current_user),
 ):
     result = await db.execute(
-        select(ErrorRecord).where(ErrorRecord.child_id == child_id).order_by(ErrorRecord.created_at.desc())
+        select(ErrorRecord)
+        .options(joinedload(ErrorRecord.question))
+        .where(ErrorRecord.child_id == child_id)
+        .order_by(ErrorRecord.created_at.desc())
     )
-    return result.scalars().all()
+    records = result.scalars().unique().all()
+
+    # Serialize with question data
+    response_data = []
+    for record in records:
+        question_data = None
+        if record.question:
+            question_data = {
+                "id": str(record.question.id),
+                "content": record.question.content,
+                "answer": record.question.answer,
+                "explanation": record.question.explanation,
+                "difficulty": record.question.difficulty,
+            }
+        record_dict = {
+            "id": str(record.id),
+            "child_id": str(record.child_id),
+            "question_id": str(record.question_id) if record.question_id else None,
+            "child_answer": record.child_answer,
+            "correct_answer": record.correct_answer,
+            "error_type": record.error_type,
+            "mastery_status": record.mastery_status,
+            "review_count": record.review_count,
+            "image_path": record.image_path,
+            "error_context": record.error_context,
+            "question": question_data,
+            "explanation": record.explanation,
+        }
+        response_data.append(record_dict)
+
+    return response_data
 
 
 @router.put("/{record_id}/mastery", response_model=ErrorRecordResponse)
@@ -256,7 +290,13 @@ async def get_due_reviews(
         {
             "record_id": str(e.id),
             "question_id": str(e.question_id) if e.question_id else None,
-            "question": questions.get(str(e.question_id)) if e.question_id else None,
+            "question": {
+                "id": str(questions[str(e.question_id)].id),
+                "content": questions[str(e.question_id)].content,
+                "answer": questions[str(e.question_id)].answer,
+                "explanation": questions[str(e.question_id)].explanation,
+                "difficulty": questions[str(e.question_id)].difficulty,
+            } if str(e.question_id) in questions else None,
             "question_text": e.error_context.get("original_image_text") if e.error_context else None,
             "child_answer": e.child_answer,
             "correct_answer": e.correct_answer,

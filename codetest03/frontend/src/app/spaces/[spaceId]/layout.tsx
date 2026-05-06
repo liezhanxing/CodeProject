@@ -3,7 +3,7 @@
 import { ReactNode, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, AlertCircle, MessageSquare, BarChart3, ArrowLeft, Menu, X, House } from "lucide-react";
+import { BookOpen, AlertCircle, MessageSquare, BarChart3, ArrowLeft, Menu, X, House, Library } from "lucide-react";
 
 interface NavItem {
   href: string;
@@ -19,6 +19,7 @@ export default function SpaceLayout({ children }: { children: ReactNode }) {
   const navItems: NavItem[] = [
     { href: `/spaces/${spaceId}/subjects`, label: "学科学习", icon: <BookOpen size={20} /> },
     { href: `/spaces/${spaceId}/error-book`, label: "错题本", icon: <AlertCircle size={20} /> },
+    { href: `/spaces/${spaceId}/questions`, label: "题库管理", icon: <Library size={20} /> },
     { href: `/spaces/${spaceId}/chat`, label: "AI导师", icon: <MessageSquare size={20} /> },
     { href: `/spaces/${spaceId}/progress`, label: "学习进度", icon: <BarChart3 size={20} /> },
   ];

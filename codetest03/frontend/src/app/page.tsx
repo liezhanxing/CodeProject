@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -12,6 +12,34 @@ export default function HomePage() {
   const [grade, setGrade] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingToken, setCheckingToken] = useState(true);
+
+  // Check if user already has a valid token
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      // Verify token by fetching spaces
+      fetch(`${API_URL}/api/v1/spaces/`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => {
+          if (r.ok) return r.json();
+          throw new Error("invalid");
+        })
+        .then((data) => {
+          if (Array.isArray(data) && data.length > 0) {
+            router.push("/spaces");
+          } else {
+            setCheckingToken(false);
+          }
+        })
+        .catch(() => {
+          setCheckingToken(false);
+        });
+    } else {
+      setCheckingToken(false);
+    }
+  }, [router]);
 
   const handleCreateSpace = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +72,14 @@ export default function HomePage() {
       setLoading(false);
     }
   };
+
+  if (checkingToken) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50">
+        <div className="text-gray-500">加载中...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50">

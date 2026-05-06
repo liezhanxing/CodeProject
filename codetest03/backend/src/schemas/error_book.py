@@ -24,5 +24,7 @@ class ErrorRecordResponse(BaseModel):
     review_count: int
     image_path: str | None = None
     error_context: dict[str, Any] | None = None
+    question: dict[str, Any] | None = None
+    explanation: str | None = None
 
     model_config = {"from_attributes": True}
